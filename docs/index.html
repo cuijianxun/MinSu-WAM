@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MinSu-WAM | Why Reconstruction Hurts Driving</title>
+  <meta name="description" content="Why Reconstruction Hurts Driving: Minimal Sufficient World-Action Models via Action-Sensitive Bisimulation Flow Matching" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f8fafc;
+      --bg-card: #ffffff;
+      --ink: #0f172a;
+      --ink-secondary: #334155;
+      --ink-muted: #64748b;
+      --accent: #0f4c81;
+      --accent-light: #e0f2fe;
+      --teal: #0d9488;
+      --border: #e2e8f0;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 4px 10px -6px rgba(15, 23, 42, 0.04);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(12px);
+      background: rgba(255, 255, 255, 0.88);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0.7rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: -0.02em;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .nav-links {
+      display: flex;
+      gap: 1.25rem;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      font-size: 0.87rem;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      text-decoration: none;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover { color: var(--accent); }
+
+    /* Containers */
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+    section {
+      padding: 3.2rem 0;
+    }
+    section.alt {
+      background: var(--bg-soft);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 3.6rem 0 2.6rem;
+      text-align: center;
+      background: radial-gradient(ellipse at top, #f0f9ff 0%, #ffffff 62%);
+    }
+    .venue-pill {
+      display: inline-block;
+      padding: 0.3rem 0.85rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: var(--accent);
+      background: var(--accent-light);
+      margin-bottom: 1.15rem;
+    }
+    h1.paper-title {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+      line-height: 1.2;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin: 0 auto 1.35rem;
+      max-width: 920px;
+      color: var(--ink);
+    }
+    .authors {
+      font-size: 1.02rem;
+      color: var(--ink);
+      margin-bottom: 0.7rem;
+      line-height: 1.8;
+    }
+    .author-item {
+      display: inline-block;
+      margin: 0 0.45rem;
+      white-space: nowrap;
+    }
+    .author-item a {
+      color: inherit;
+      text-decoration: none;
+      border-bottom: 1px dashed transparent;
+      transition: border-color 0.15s ease, color 0.15s ease;
+    }
+    .author-item a:hover {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .author-item sup {
+      color: var(--accent);
+      font-weight: 600;
+      margin-left: 1px;
+    }
+    .affiliations {
+      font-size: 0.9rem;
+      color: var(--ink-muted);
+      max-width: 820px;
+      margin: 0 auto 0.5rem;
+      line-height: 1.6;
+    }
+    .affiliations span {
+      display: inline-block;
+      margin: 0 0.55rem;
+    }
+    .corr-note {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      margin-bottom: 1.6rem;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 2.3rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.62rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+      border-color: #cbd5e1;
+    }
+    .btn.primary {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: var(--ink);
+    }
+    .btn.primary:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Metric Strip */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.9rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    @media (max-width: 780px) {
+      .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.15rem 1rem;
+      box-shadow: var(--shadow-sm);
+      text-align: center;
+    }
+    .metric-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+      line-height: 1.15;
+    }
+    .metric-card.teal .metric-val { color: var(--teal); }
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--ink-muted);
+      margin-top: 0.35rem;
+      line-height: 1.35;
+    }
+
+    /* Typography */
+    h2.sec-title {
+      font-family: 'Source Serif 4', Georgia, serif;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin: 0 0 1.15rem;
+      color: var(--ink);
+      text-align: center;
+    }
+    .tldr-box {
+      background: #f0f9ff;
+      border-left: 4px solid var(--accent);
+      border-radius: 0 12px 12px 0;
+      padding: 1.15rem 1.35rem;
+      margin: 0 auto 1.6rem;
+      max-width: 880px;
+      font-size: 0.98rem;
+      color: var(--ink-secondary);
+    }
+    .tldr-box strong { color: var(--ink); }
+    .abstract-text {
+      max-width: 880px;
+      margin: 0 auto;
+      font-size: 1rem;
+      color: var(--ink-secondary);
+      text-align: justify;
+    }
+
+    /* Figures */
+    .figure-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.75rem;
+    }
+    .figure-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      cursor: zoom-in;
+    }
+    .figure-caption {
+      margin-top: 0.95rem;
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+    .figure-caption strong { color: var(--ink); }
+
+    /* Pillars */
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+    }
+    @media (max-width: 820px) {
+      .pillars { grid-template-columns: 1fr; }
+    }
+    .pillar {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem;
+      box-shadow: var(--shadow-sm);
+    }
+    .pillar-tag {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--teal);
+      margin-bottom: 0.4rem;
+    }
+    .pillar h3 {
+      font-size: 1.02rem;
+      margin: 0 0 0.5rem;
+      color: var(--ink);
+    }
+    .pillar p {
+      font-size: 0.89rem;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    /* Tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 1.75rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+      min-width: 720px;
+    }
+    th, td {
+      padding: 0.72rem 0.75rem;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 0.82rem;
+    }
+    td:first-child, th:first-child { text-align: left; padding-left: 1rem; }
+    tr.ours {
+      background: #f0fdfa;
+      font-weight: 600;
+    }
+    tr.ours td { color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+    .table-note {
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      margin: -1.1rem 0 1.8rem;
+      text-align: center;
+    }
+
+    /* BibTeX */
+    .bib-box {
+      position: relative;
+      max-width: 880px;
+      margin: 0 auto;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: var(--radius);
+      padding: 1.25rem 1.35rem;
+      overflow-x: auto;
+      box-shadow: var(--shadow-md);
+    }
+    .bib-box pre {
+      margin: 0;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-size: 0.84rem;
+      line-height: 1.65;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 0.85rem;
+      right: 0.85rem;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 8px;
+      padding: 0.35rem 0.75rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.22); }
+
+    /* Footer */
+    footer {
+      padding: 2rem 1.25rem;
+      text-align: center;
+      font-size: 0.84rem;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--border);
+    }
+
+    /* Lightbox */
+    .lightbox {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.88);
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#">MinSu-WAM</a>
+      <div class="nav-links">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#diagnosis">Diagnosis</a>
+        <a href="#results">Results</a>
+        <a href="#theory">Theory &amp; ODE</a>
+        <a href="#bibtex">BibTeX</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="container">
+      <div class="venue-pill">arXiv Preprint 2026 &middot; Autonomous Driving World-Action Models</div>
+      <h1 class="paper-title">
+        Why Reconstruction Hurts Driving: Minimal Sufficient World-Action Models via Action-Sensitive Bisimulation Flow Matching
+      </h1>
+
+      <div class="authors">
+        <span class="author-item"><a href="https://orcid.org/0000-0001-6902-7111" target="_blank" rel="noopener">Jianxun Cui</a><sup>1,2,&dagger;</sup></span>
+        <span class="author-item"><a href="https://orcid.org/0000-0003-1485-2821" target="_blank" rel="noopener">Ping Wu</a><sup>3</sup></span>
+        <span class="author-item"><a href="https://orcid.org/0009-0000-0003-2748" target="_blank" rel="noopener">Tianhao Yang</a><sup>4,2</sup></span>
+        <span class="author-item"><a href="https://orcid.org/0009-0000-1893-8134" target="_blank" rel="noopener">Xiaoji Zhou</a><sup>5</sup></span>
+        <span class="author-item"><a href="https://orcid.org/0000-0003-2452-387X" target="_blank" rel="noopener">Shen Zhang</a><sup>1,2</sup></span>
+        <span class="author-item"><a href="https://orcid.org/0009-0007-6358-7821" target="_blank" rel="noopener">Jiabao Zhang</a><sup>4,2</sup></span>
+      </div>
+
+      <div class="affiliations">
+        <span><sup>1</sup>School of Transportation Science and Engineering, Harbin Institute of Technology</span>
+        <span><sup>2</sup>Chongqing Research Institute of HIT</span>
+        <span><sup>3</sup>Chongqing Changan Automobile Co., Ltd.</span>
+        <span><sup>4</sup>Faculty of Computing, Harbin Institute of Technology</span>
+        <span><sup>5</sup>China Automotive Engineering Research Institute Co., Ltd. (CAERI)</span>
+      </div>
+      <div class="corr-note"><sup>&dagger;</sup>Corresponding Author: cuijianxun@hit.edu.cn</div>
+
+      <div class="btn-row">
+        <a class="btn primary" href="https://arxiv.org/abs/2612.05187" target="_blank" rel="noopener">
+          <span>&#128196;</span> arXiv Paper
+        </a>
+        <a class="btn" href="https://arxiv.org/pdf/2612.05187" target="_blank" rel="noopener">
+          <span>&#128214;</span> PDF
+        </a>
+        <a class="btn" href="https://github.com/cuijianxun/MinSu-WAM" target="_blank" rel="noopener">
+          <span>&#128187;</span> GitHub Code
+        </a>
+        <a class="btn" href="#bibtex">
+          <span>&#128203;</span> BibTeX
+        </a>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-val">73.8%</div>
+          <div class="metric-label">Temporal 3D energy in Occ3D-nuScenes is exogenous background</div>
+        </div>
+        <div class="metric-card teal">
+          <div class="metric-val">2.29&times;</div>
+          <div class="metric-label">Lower CFM action velocity variance vs. Pixel-WAM (5 seeds)</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-val">+4.9% to +9.5%</div>
+          <div class="metric-label">#1 WAM across L0&ndash;L3 (3,000 episodes, all p &le; 5.4&times;10<sup>&minus;4</sup>)</div>
+        </div>
+        <div class="metric-card teal">
+          <div class="metric-val">322 Hz</div>
+          <div class="metric-label">3.11 ms/step live 2-step flow ODE with 1.56M params</div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Abstract -->
+  <section id="abstract" class="alt">
+    <div class="container">
+      <h2 class="sec-title">Abstract</h2>
+      <div class="tldr-box">
+        <strong>TL;DR:</strong> Generative pixel and voxel reconstruction forces driving world models to spend nearly three-quarters of their learning signal on driving-irrelevant background dynamics, inflating Conditional Flow Matching (CFM) action velocity variance. <strong>MinSu-WAM</strong> eliminates pixel decoding entirely via Action-Sensitive Bisimulation Metric (ASBM) contraction and live decoupled residual latent flow, outperforming all competing WAM paradigms across 3,000 closed-loop episodes (<em>p</em> &le; 5.4&times;10<sup>&minus;4</sup>) at <strong>322 Hz</strong>.
+      </div>
+      <p class="abstract-text">
+        World-Action Models (WAMs) unify predictive world modeling with closed-loop policy generation for autonomous driving, yet prevailing pixel-level and unconstrained latent reconstruction objectives suffer from a severe objective mismatch in complex urban scenes. We propose <strong>MinSu-WAM</strong>, a decoder-free Minimal Sufficient World-Action Model replacing generative observation reconstruction with Action-Sensitive Bisimulation Metric (ASBM) contraction, deterministic information bottleneck regularization, live decoupled residual rectified-flow latent dynamics, and zero-initialized residual world guidance. Modeling driving as an Exogenous-Endogenous Block MDP, we prove that observation reconstruction induces exogenous mutual information that strictly inflates Conditional Flow Matching (CFM) action velocity variance (Theorem 1), whereas an ASBM-contracted latent flow WAM admits a closed-loop suboptimality bound independent of exogenous dimension and entropy (Theorem 2). Auditing 850 real-world Occ3D-nuScenes scenes shows that 73.8% of temporal 3D dynamics stem from exogenous background; across fair real-world probing and 3,000 five-seed closed-loop MetaDrive evaluations, MinSu-WAM cuts CFM velocity variance by 2.29&times; and outperforms all four competing WAM paradigms by +4.9% to +9.5% route completion (<em>p</em> &le; 5.4&times;10<sup>&minus;4</sup>) at 322 Hz. By substituting generative observation fidelity with provably exogenous-invariant, control-sufficient latent geometry, this work establishes a principled foundation for safe, lightweight, and shift-resilient driving world models.
+      </p>
+    </div>
+  </section>
+
+  <!-- Method -->
+  <section id="method">
+    <div class="container">
+      <h2 class="sec-title">MinSu-WAM Architecture</h2>
+      <div class="figure-card">
+        <img src="assets/fig1_architecture.png" alt="MinSu-WAM Architecture" onclick="openLightbox(this.src)" />
+        <div class="figure-caption">
+          <strong>Figure 1. Architecture of MinSu-WAM.</strong> (1) High-entropy 2-frame BEV imagery is decoupled from noiseless ego kinematics via a lossless endogenous bypass. (2) Smooth-L1 Action-Sensitive Bisimulation Metric (ASBM) contraction and a deterministic information bottleneck act strictly on the visual latent, annihilating exogenous clutter while sharpening safety-critical boundaries through action-value sensitivity. (3) A decoupled residual rectified-flow dynamics model and zero-initialized residual world guidance condition a 6-step Euler ODE action chunk expert operating at 248 Hz.
+        </div>
+      </div>
+
+      <div class="pillars">
+        <div class="pillar">
+          <div class="pillar-tag">01 &middot; Decoupling</div>
+          <h3>Visual-Ego Decoupling</h3>
+          <p>Compressing noiseless ego kinematics together with high-entropy imagery blurs steering sign and heading error. A lossless endogenous bypass preserves exact ego state while restricting visual contraction to BEV imagery.</p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-tag">02 &middot; Minimal Sufficiency</div>
+          <h3>ASBM + Deterministic IB</h3>
+          <p>Smooth-L1 bisimulation weighted by safety cost and action-value gradient sensitivity sharpens collision boundaries, while deterministic IB avoids the ~10% closed-loop train-test gap of stochastic VIB reparameterization.</p>
+        </div>
+        <div class="pillar">
+          <div class="pillar-tag">03 &middot; Safe Control</div>
+          <h3>Decoupled Residual Flow</h3>
+          <p>Training residual latent flow on stop-gradient latents prevents flow noise from corrupting encoder geometry, and zero-initialized residual world guidance injects future lookahead smoothly into the 6-step ODE action expert.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Diagnosis -->
+  <section id="diagnosis" class="alt">
+    <div class="container">
+      <h2 class="sec-title">Real-World 3D Audit &amp; The Reconstruction Paradox</h2>
+      <div class="figure-card">
+        <img src="assets/fig2_diagnostic.png" alt="Occ3D-nuScenes Audit and Closed-Loop Diagnostic Sweep" onclick="openLightbox(this.src)" />
+        <div class="figure-caption">
+          <strong>Figure 2. Real-world capacity misallocation and closed-loop degradation.</strong> (a) Auditing all 850 scenes (5,100 frames, 4,250 temporal pairs) of Occ3D-nuScenes reveals that <strong>73.80%</strong> of temporal 3D voxel change energy and <strong>63.37%</strong> of non-free semantic entropy arise from exogenous background (led by vegetation at 28.75% and manmade structures at 25.89%), while dynamic traffic agents occupy only 5.53% of visible voxels and 8.48% of temporal changes. (b) Sweeping pixel-reconstruction weight in MetaDrive slashes validation pixel MSE by <strong>18.4&times;</strong> while dropping closed-loop Route Completion by up to <strong>11.3 percentage points</strong>.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Main Results -->
+  <section id="results">
+    <div class="container">
+      <h2 class="sec-title">Closed-Loop &amp; Real-World Benchmark Results</h2>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Method</th>
+              <th>Params (M)</th>
+              <th>Latency (ms)</th>
+              <th>Overall RC (%) &uarr;</th>
+              <th>Overall SR (%) &uarr;</th>
+              <th>L0 Clean<br>RC / SR / CR&darr;</th>
+              <th>L1 Static<br>RC / SR</th>
+              <th>L2 Dynamic<br>RC / SR</th>
+              <th>L3 Chaos<br>RC / SR</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>BC-Flow (No WM, ref.)</td><td>1.36</td><td>2.46</td><td>62.3 &plusmn; 4.5</td><td>31.4 &plusmn; 6.5</td>
+              <td>70.9 / 41.6 / 34.4</td><td>53.5 / 21.6</td><td>60.9 / 29.6</td><td>64.1 / 32.8</td>
+            </tr>
+            <tr>
+              <td>Pixel-WAM</td><td>2.14</td><td>2.59</td><td>52.2 &plusmn; 5.4</td><td>20.4 &plusmn; 5.5</td>
+              <td>65.0 / 32.0 / 48.8</td><td>42.9 / 9.6</td><td>45.6 / 13.6</td><td>55.1 / 26.4</td>
+            </tr>
+            <tr>
+              <td>L2-Latent-WAM</td><td>1.45</td><td>2.51</td><td>53.3 &plusmn; 6.5</td><td>19.4 &plusmn; 10.5</td>
+              <td>66.7 / 32.8 / <strong>40.0</strong></td><td>46.9 / 12.0</td><td>47.6 / 16.8</td><td>52.1 / 16.0</td>
+            </tr>
+            <tr>
+              <td>VIB-WAM</td><td>1.45</td><td>2.59</td><td>54.1 &plusmn; 1.4</td><td>19.2 &plusmn; 3.3</td>
+              <td>61.3 / 28.8 / 50.4</td><td>49.8 / 8.0</td><td>50.5 / 19.2</td><td>54.6 / 20.8</td>
+            </tr>
+            <tr>
+              <td>DBC-WAM</td><td>1.45</td><td>2.57</td><td>49.5 &plusmn; 8.6</td><td>14.4 &plusmn; 9.7</td>
+              <td>56.5 / 21.6 / 52.8</td><td>47.5 / 12.0</td><td>44.2 / 8.8</td><td>49.8 / 15.2</td>
+            </tr>
+            <tr class="ours">
+              <td>MinSu-WAM (Ours)</td><td>1.56</td><td>3.11</td><td><strong>59.0 &plusmn; 5.1</strong></td><td><strong>25.6 &plusmn; 10.9</strong></td>
+              <td><strong>69.0</strong> / <strong>36.8</strong> / <strong>40.0</strong></td><td><strong>53.5</strong> / <strong>19.2</strong></td><td><strong>55.5</strong> / <strong>23.2</strong></td><td><strong>57.8</strong> / <strong>23.2</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="table-note">Table 1. Fair 5-seed closed-loop MetaDrive benchmark across L0&ndash;L3 (5 seeds &times; 25 unseen scenarios = 500 episodes/method; 3,000 episodes total; isolated GPU latency). Paired Wilcoxon tests confirm MinSu-WAM beats all four WAM baselines (<em>p</em> &le; 5.4&times;10<sup>&minus;4</sup>).</p>
+
+      <div class="figure-card">
+        <img src="assets/fig3_closed_loop_stress.png" alt="Closed-Loop Stress Test Across L0-L3" onclick="openLightbox(this.src)" />
+        <div class="figure-caption">
+          <strong>Figure 3. Closed-loop generalization under exogenous distractors (L0&ndash;L3).</strong> MinSu-WAM consistently occupies the top frontier across clean (L0), static urban clutter (L1), dynamic drifting background (L2), and high-entropy chaos (L3), cutting clean collision rate by 18.7 percentage points vs. BC-Flow and 17.3 percentage points vs. Pixel-WAM.
+        </div>
+      </div>
+
+      <div class="figure-card">
+        <img src="assets/fig4_probing_ablation.png" alt="Real-World Occ3D-nuScenes Probing and Ablations" onclick="openLightbox(this.src)" />
+        <div class="figure-caption">
+          <strong>Figure 4. Real-world Occ3D-nuScenes probing &amp; MetaDrive ablations.</strong> (a) On 200 real-world Occ3D-nuScenes scenes (3 seeds), MinSu-WM cuts OOD foreground drop by <strong>5.9&times;</strong> (0.0017 vs. 0.0100), reduces latent shift by <strong>3.5&times;</strong> (0.1789 vs. 0.6222), and focuses <strong>68.56%</strong> of encoder input gradient energy onto safety-critical foreground. (b) Ablating action sensitivity (&eta;=0) spikes collision rate by +7.3%, while removing world lookahead or ASBM degrades OOD completion.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Theory & ODE -->
+  <section id="theory" class="alt">
+    <div class="container">
+      <h2 class="sec-title">Empirical Verification of Theorem 1 &amp; ODE Efficiency</h2>
+      <div class="figure-card">
+        <img src="assets/fig5_theory_ode.png" alt="Empirical Verification of Theorem 1 and ODE Sweep" onclick="openLightbox(this.src)" />
+        <div class="figure-caption">
+          <strong>Figure 5. Direct verification of Theorem 1, real latent drift, and ODE step sweep.</strong> (a) Across 3 seeds and L1&ndash;L3 exogenous realizations, Pixel-WAM suffers the highest CFM action velocity variance (7.52&times;10<sup>&minus;3</sup>), whereas MinSu-WAM cuts velocity variance by <strong>2.82&times;</strong> (2.67&times;10<sup>&minus;3</sup>; <strong>3.05&times;</strong> lower at L2). (b) Real PCA latent displacement under L0 &rarr; L2 dynamic background shift is <strong>3.34&times;</strong> lower for MinSu-WAM (0.91 vs. 3.04). (c) Six-step Euler ODE integration achieves optimal closed-loop accuracy at 4.03&ndash;4.13 ms/step (248 Hz).
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BibTeX -->
+  <section id="bibtex">
+    <div class="container">
+      <h2 class="sec-title">BibTeX Citation</h2>
+      <div class="bib-box">
+        <button class="copy-btn" id="copyBtn" onclick="copyBibtex()">Copy</button>
+        <pre id="bibtexCode">@article{cui2026minsuwam,
+  title={Why Reconstruction Hurts Driving: Minimal Sufficient World-Action Models via Action-Sensitive Bisimulation Flow Matching},
+  author={Cui, Jianxun and Wu, Ping and Yang, Tianhao and Zhou, Xiaoji and Zhang, Shen and Zhang, Jiabao},
+  journal={arXiv preprint arXiv:2612.05187},
+  year={2026}
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container">
+      MinSu-WAM Project Page &middot; Harbin Institute of Technology &middot; Chongqing Research Institute of HIT &middot; Changan Automobile &middot; CAERI
+    </div>
+  </footer>
+
+  <!-- Lightbox Modal -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Zoomed Figure" />
+  </div>
+
+  <script>
+    function openLightbox(src) {
+      document.getElementById('lightboxImg').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeLightbox();
+    });
+    function copyBibtex() {
+      const text = document.getElementById('bibtexCode').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.innerText = 'Copied!';
+        setTimeout(() => { btn.innerText = 'Copy'; }, 1800);
+      });
+    }
+  </script>
+</body>
+</html>
